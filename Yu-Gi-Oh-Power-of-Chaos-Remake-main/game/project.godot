@@ -45,6 +45,7 @@ Debug="*res://autoload/debug.gd"
 Lan="*res://autoload/lan.gd"
 Online="*res://autoload/online_service.gd"
 SessionMarker="*res://autoload/session_marker.gd"
+RewardedAds="*res://autoload/rewarded_ads.gd"
 
 [cloud_sync]
 

@@ -139,7 +139,12 @@ def install_engine(cache: Path, android: bool = False) -> Path:
     editor_binary = cache / f"Godot_v{GODOT_VERSION}-stable_win64.exe"
     template = cache / "windows_release_x86_64.exe"
     # Android templates come from the same verified archive (build_android.py).
-    templates = [template.name, "android_debug.apk", "android_release.apk"]
+    # android_source.zip is Godot's own Android gradle build template - the tree the editor's
+    # "Install Android Build Template" copies into res://android/build. It is extracted here, from
+    # the archive whose SHA-512 is already checked, because the Android export now runs a GRADLE
+    # build: a Godot 4 Android plugin is native code and the prebuilt-template path cannot carry
+    # one. 214 MB, most of it the two godot-lib .aar files, so it is not committed to the repo.
+    templates = [template.name, "android_debug.apk", "android_release.apk", "android_source.zip"]
     if not editor.is_file() or not editor_binary.is_file() or not all((cache/name).is_file() for name in templates):
         base = f"https://github.com/godotengine/godot-builds/releases/download/{GODOT_VERSION}-stable/"
         with tempfile.TemporaryDirectory(prefix="godot-download-") as directory:

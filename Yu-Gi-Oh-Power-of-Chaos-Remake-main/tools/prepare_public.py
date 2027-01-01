@@ -343,6 +343,15 @@ def allowed(relative: Path) -> bool:
         return True
     if path.startswith("game/tests/duel_harness/"):
         return relative.suffix in {".gd", ".tscn", ".json", ".md"}
+    # REWARDED ADS SHIP AS SOURCE (2027-01-01). The AdMob plugin is Java plus two text files, and
+    # the Android export only carries it if it reaches the sanitized snapshot the CI builds from:
+    # build_apk.py unpacks Godot's gradle template into the staged project and copies these in.
+    # Without this rule the APK builds green with no plugin in it and every ads call is a no-op -
+    # the same silent drop ship_check.py exists to catch, except these are not res:// files and no
+    # other check would notice. Exact directory, exact extensions: nothing else under game/android/
+    # becomes shippable by this line.
+    if path.startswith("game/android/ads/") and relative.suffix in {".java", ".xml", ".gradle"}:
+        return True
     if path.startswith("game/"):
         if any(part in {".godot", "assets", "tests", "artifacts", "temp", "scenarios"} for part in relative.parts):
             return False

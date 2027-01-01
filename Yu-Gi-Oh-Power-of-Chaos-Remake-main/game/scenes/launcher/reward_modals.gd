@@ -589,6 +589,30 @@ static func sets_remaining_cooldown_sec() -> int:
 	return maxi(0, SETS_WHEEL_COOLDOWN_SEC - elapsed)
 
 
+## One free spin of the packs wheel, paid for by a rewarded ad (2027-01-01).
+##
+## THE COOLDOWN IS THE WHOLE GATE. _on_spin_pressed refuses a spin when
+## sets_remaining_cooldown_sec() > 0, and a spin stamps last_spin = now in BOTH places
+## _last_sets_spin_unix() reads: SaveData["sets_wheel"]["last_spin"] and the settings ConfigFile
+## key launcher/sets_wheel_last_spin. An extra spin therefore goes through the same door: it
+## clears both stamps and lets the gate that already exists say "ready". No second counter is
+## added, so the wheel cannot end up believing two different things about how many spins are left,
+## and the next real spin stamps the cooldown again exactly as before.
+static func grant_sets_extra_spin() -> void:
+	if is_instance_valid(SaveData):
+		if SaveData.data.is_empty():
+			SaveData.load_or_create()
+		var sets_data: Dictionary = SaveData.data.get_or_add("sets_wheel", {})
+		sets_data["last_spin"] = 0
+		SaveData.save()
+	if is_instance_valid(Paths):
+		var cfg := ConfigFile.new()
+		cfg.load(Paths.settings_path())
+		cfg.set_value("launcher", "sets_wheel_last_spin", 0)
+		cfg.save(Paths.settings_path())
+	_cached_sets_last_spin_unix = 0
+
+
 static func format_duration(sec: int) -> String:
 	var clamped := maxi(0, sec)
 	var h := clamped / 3600

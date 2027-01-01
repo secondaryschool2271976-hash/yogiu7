@@ -242,6 +242,59 @@ def signing_key_digest(keystore):
     return hashlib.sha256(exported.stdout).hexdigest()
 
 
+def install_ads_plugin(stage: Path, template: Path) -> None:
+    """Unpack Godot's Android gradle build template and install the rewarded-ads plugin in it.
+
+    WHY A GRADLE BUILD AT ALL (2027-01-01). A Godot 4 Android plugin is native code (Java or
+    Kotlin), and only the gradle export path can carry it: the prebuilt-template path this
+    project used until now ships a finished APK and has nowhere to put a class. The preset's
+    gradle_build/use_gradle_build is true for that reason, and this function is the other half.
+
+    THE TEMPLATE COMES FROM THE ENGINE ARCHIVE, NOT FROM GIT. It is Godot's own android_source.zip
+    (what the editor's "Install Android Build Template" copies into res://android/build), pulled
+    from the same export-templates archive whose SHA-512 install_engine already verifies. It is
+    214 MB, most of it the two godot-lib .aar files, and a copy in the repo would be a second thing
+    to keep in step with the engine.
+
+    WHAT IS ADDED, and nothing else:
+      * game/android/ads/java/**.java  -> build/src/main/java/  (the plugin class)
+      * game/android/ads/manifest_ads.xml -> inserted before </application> (the AdMob app id and
+        the plugin's v2 meta-data; an .aar plugin would carry these in its own manifest, and Java
+        source in the app module needs them written in)
+      * game/android/ads/build_gradle_ads.gradle -> appended to build.gradle (the SDK dependencies)
+    """
+    presets = (stage / "export_presets.cfg").read_text(encoding="utf8")
+    if "gradle_build/use_gradle_build=true" not in presets:
+        raise RuntimeError("the Android preset does not enable the gradle build, so an installed "
+                           "plugin would never be compiled into the APK")
+    if template is None:
+        raise RuntimeError("--android-template is required: the Android export runs a gradle build now and "
+                           "needs Godot's android_source.zip, which tools/build_android.py passes from the engine cache")
+    if not template.is_file():
+        raise RuntimeError(f"missing Android build template: {template}")    build = stage / "android/build"
+    if build.exists():
+        raise RuntimeError(f"{build} already exists: the template is unpacked once per build")
+    with zipfile.ZipFile(template) as archive:
+        archive.extractall(build)
+    ads = stage / "android/ads"
+    shutil.copytree(ads / "java", build / "src/main/java", dirs_exist_ok=True)
+    manifest = build / "src/main/AndroidManifest.xml"
+    text = manifest.read_text(encoding="utf8")
+    closing = "    </application>"
+    if text.count(closing) != 1:
+        raise RuntimeError("the build template's manifest has no single </application> to insert the ads entries before")
+    if "com.google.android.gms.ads.APPLICATION_ID" in text:
+        raise RuntimeError("the build template's manifest already carries an AdMob app id; refusing to write a second one")
+    extra = (ads / "manifest_ads.xml").read_text(encoding="utf8")
+    manifest.write_text(text.replace(closing, extra + closing), encoding="utf8", newline="\n")
+    gradle = build / "build.gradle"
+    gradle.write_text(gradle.read_text(encoding="utf8").rstrip() + "\n"
+                      + (ads / "build_gradle_ads.gradle").read_text(encoding="utf8"),
+                      encoding="utf8", newline="\n")
+    print("Rewarded ads: plugin class, manifest entries and SDK dependencies installed in "
+          + str(build), flush=True)
+
+
 def main():
     global STAGE
     if os.environ.get("GITHUB_RUN_NUMBER", "").strip().isdigit() and not CI_VERSION:
@@ -262,6 +315,9 @@ def main():
     parser.add_argument("--first-build", action="store_true", help="primera instalación con tu propia firma, sin APK previo")
     parser.add_argument("--release", action="store_true", help="APK público: exige el certificado publicado, sin APK previo")
     parser.add_argument("--engine-only", action="store_true", help="public APK without original game content")
+    parser.add_argument("--android-template", type=Path,
+                        help="Godot's android_source.zip from the verified export templates; unpacked into the "
+                             "staged project as res://android/build, with the rewarded-ads plugin installed in it")
     parser.add_argument("--content-only", action="store_true", help="export private content PCK, without building/signing an APK")
     parser.add_argument("--content-output", type=Path)
     args = parser.parse_args()
@@ -316,6 +372,8 @@ def main():
                                verify_signing_key(tools, args.previous_apk, args.debug_keystore))
     shutil.copytree(ROOT / "game", STAGE, ignore=shutil.ignore_patterns(
         ".godot", "tests", "temp", "artifacts", "unused", "*.uid", "share_smoke.gd"))
+    # The rewarded-ads plugin needs the gradle path, so the template goes in before the export.
+    install_ads_plugin(STAGE, args.android_template)
     if os.environ.get("CARD_FACES", "").strip() == "1":
         # Opt-in: split the card faces out of arabic_cards.zip into assets/cards/faces/*.webpbin.
         # OFF by default so the normal APK path builds exactly what it built before. On is the

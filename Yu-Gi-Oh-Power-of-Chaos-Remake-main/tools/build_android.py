@@ -102,9 +102,14 @@ def build(cache: Path, out: Path, keystore: Path | None, custom_key: bool = Fals
     source = out / "source"
     prepare_android(ROOT, source)
     apk = out / "PowerOfChaos-Android.apk"
+    # The gradle build template that the ads plugin is installed into (build_apk.py unpacks it).
+    android_template = cache / "android_source.zip"
+    if not android_template.is_file():
+        raise RuntimeError(f"missing {android_template}: install_engine must extract it from the export templates")
     subprocess.run([sys.executable, str(source / "tools/android/build_apk.py"), "--engine-only",
                     "--release" if enforce_upstream_cert else "--first-build", "--godot", str(godot), "--sdk", str(sdk),
                     "--debug-keystore", str(resolved_keystore), "--work", str(work / "build"),
+                    "--android-template", str(android_template),
                     "--output", str(apk)], check=True, env=env)
     shutil.copyfile(work / "build/ANDROID_RELEASE.json", out / "ANDROID_RELEASE.json")
     info = json.loads((out / "ANDROID_RELEASE.json").read_text(encoding="utf-8"))

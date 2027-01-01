@@ -6,6 +6,7 @@ extends Node2D
 ## estira al formato del monitor (aspecto EXPAND). El resto del juego sigue en 4:3 (KEEP).
 const DialogTheme := preload("res://scenes/launcher/dialog_theme.gd")
 const RewardModals := preload("res://scenes/launcher/reward_modals.gd")
+const RewardedAdOffer := preload("res://scenes/launcher/rewarded_ad_offer.gd")
 const CardBackModal := preload("res://scenes/launcher/card_back_modal.gd")
 const ProfileAvatar := preload("res://scenes/launcher/profile_avatar.gd")
 ## ProfileStore is a preload const, not an autoload - the avatar push at :426 reads the preset index
@@ -104,6 +105,10 @@ var _online_availability_button := Button.new()
 var _online_mode_button := Button.new()
 var _wheel_button := Button.new()
 var _special_wheel_button := Button.new()
+## The rewarded-ad door: it opens the offer screen that asks the player to watch a short video for
+## one extra spin of the packs wheel. Hidden on PC, where there is no ad SDK at all.
+var _ads_button := Button.new()
+var _ads_offer: CanvasLayer = null
 var _code_button := Button.new()
 var _admin_code_button := Button.new()
 ## The moderation panel's entry point. Behind its own passcode, checked by the relay.
@@ -647,6 +652,15 @@ func _setup_reward_controls() -> void:
 	_style_feature_button(_special_wheel_button, Color(0.30, 0.12, 0.40, 0.96), Color(0.40, 0.18, 0.52, 0.98), GOLD)
 	add_child(_special_wheel_button)
 
+	# The rewarded-ad button sits right after the packs wheel, because that is what an ad pays for.
+	# Only on Android: OS.get_name() is the honest test, not "is this a mobile build", and on PC the
+	# button is never created visible so the dock does not reserve a row for it.
+	_ads_button.focus_mode = Control.FOCUS_NONE
+	_ads_button.visible = show_ui and OS.get_name() == "Android"
+	_ads_button.pressed.connect(_open_rewarded_ad)
+	_style_feature_button(_ads_button, Color(0.06, 0.24, 0.22, 0.96), Color(0.10, 0.34, 0.30, 0.98), CYAN_SOFT)
+	add_child(_ads_button)
+
 	_code_button.focus_mode = Control.FOCUS_NONE
 	_code_button.visible = show_ui
 	_code_button.pressed.connect(_open_card_code)
@@ -773,6 +787,18 @@ func _open_lucky_wheel() -> void:
 	_reward_modals.call("open_lucky_wheel")
 
 
+## Opens the rewarded-ad offer. The offer grants nothing itself: a paid-out ad lands in
+## autoload/rewarded_ads.gd, which hands it to core/rewarded_ad_reward.gd (one extra spin).
+func _open_rewarded_ad() -> void:
+	if _leaving:
+		return
+	if _ads_offer == null or not is_instance_valid(_ads_offer):
+		_ads_offer = RewardedAdOffer.new()
+		_ads_offer.wheel_requested.connect(_open_special_wheel)
+		add_child(_ads_offer)
+	_ads_offer.call("open")
+
+
 func _open_special_wheel() -> void:
 	if _leaving or _reward_modals == null or not is_instance_valid(_reward_modals):
 		return
@@ -892,6 +918,14 @@ func _refresh_reward_buttons() -> void:
 			_special_wheel_button.text = "Ready Decks"
 		_special_wheel_button.tooltip_text = Tips.text("special_wheel", Assets.lang)
 		_special_wheel_button.reset_size()
+	if is_instance_valid(_ads_button):
+		if Assets.lang == "a":
+			_ads_button.text = "شاهد إعلاناً"
+		elif Assets.lang == "s":
+			_ads_button.text = "Ver anuncio"
+		else:
+			_ads_button.text = "Watch Ad"
+		_ads_button.reset_size()
 	if is_instance_valid(_code_button):
 		if Assets.lang == "a":
 			_code_button.text = "كود البطاقة"
@@ -1212,7 +1246,7 @@ func _style_online_hero() -> void:
 ## Botones del dock que se ven ahora mismo, en el orden en que se colocan.
 func _dock_visible() -> Array[Button]:
 	var out: Array[Button] = []
-	for btn: Button in [_wheel_button, _special_wheel_button, _code_button, _card_back_button, _admin_code_button, _reports_button, _card_test_button]:
+	for btn: Button in [_wheel_button, _special_wheel_button, _ads_button, _code_button, _card_back_button, _admin_code_button, _reports_button, _card_test_button]:
 		if btn.visible:
 			out.append(btn)
 	return out

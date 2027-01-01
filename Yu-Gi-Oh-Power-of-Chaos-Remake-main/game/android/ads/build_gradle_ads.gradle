@@ -1,0 +1,20 @@
+
+// ============================================================================================
+// REWARDED ADS - appended to Godot's Android build template build.gradle by
+// tools/android/build_apk.py (install_ads_plugin). Edit THIS file, never the copy inside the
+// generated android/build directory.
+//
+// Two artifacts, both Google's, both pinned to a version verified against the classes this
+// plugin calls (see docs/rewarded-ads.md):
+//   play-services-ads        the Google Mobile Ads SDK. 25.6.0 is the version Google's own
+//                            "set up" page documents today; -api comes with it.
+//   user-messaging-platform  Google's consent SDK (UMP), the certified CMP AdMob requires before
+//                            personalised ads in the EEA, the UK and Switzerland.
+//
+// A second dependencies block is additive in Gradle, which is why this is appended rather than
+// spliced into the template's own block: the template stays byte-for-byte Godot's.
+// ============================================================================================
+dependencies {
+    implementation "com.google.android.gms:play-services-ads:25.6.0"
+    implementation "com.google.android.ump:user-messaging-platform:4.0.0"
+}

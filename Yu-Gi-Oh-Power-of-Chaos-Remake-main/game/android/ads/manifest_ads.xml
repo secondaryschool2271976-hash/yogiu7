@@ -1,0 +1,24 @@
+        <!-- ==================================================================================
+             REWARDED ADS - inserted into Godot's Android build template by
+             tools/android/build_apk.py (install_ads_plugin), right before </application>.
+             Edit THIS file, never the copy inside the generated android/build directory.
+
+             1) APPLICATION_ID is Google's DEMO AdMob app id (ca-app-pub-3940256099942544~3347511713).
+                It is the id from Google's own sample, not a real account's, so nothing here can
+                serve a live ad or bill anyone. The day the owner creates his AdMob app, this is
+                the line that changes - and only a new BUILD can change it, because the SDK reads
+                the app id from the manifest before any game code runs, and a patch cannot touch
+                the manifest.
+
+             2) The org.godotengine.plugin.v2.* entry is how Godot 4 finds a plugin: the name after
+                the prefix must equal the plugin's getPluginName() ("RewardedAds"), and the value
+                is the class that extends GodotPlugin. A plugin shipped as an .aar would carry this
+                in its own manifest; ours is Java source in the app module, so it is written here.
+             ================================================================================== -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="ca-app-pub-3940256099942544~3347511713" />
+        <meta-data
+            android:name="org.godotengine.plugin.v2.RewardedAds"
+            android:value="com.powerofchaos.ads.RewardedAdsPlugin" />
+
