@@ -585,8 +585,17 @@ def main():
 
     source_hashes = {}
     for path in sorted(STAGE.rglob('*')):
-        if path.is_file() and '.godot' not in path.relative_to(STAGE).parts and path.suffix in ['.gd', '.cfg', '.godot', '.svg']:
-            source = ROOT / 'game' / path.relative_to(STAGE)
+        relative = path.relative_to(STAGE)
+        # THE GRADLE TEMPLATE IS GENERATED, NOT SOURCE (2027-01-02). install_ads_plugin unpacks
+        # Godot's android_source.zip into android/build, and that tree carries files of its own -
+        # icon.svg among them - with no counterpart in the repository. This check exists to catch a
+        # STALE COPY OF A GAME SOURCE, so the generated template is skipped: comparing it against a
+        # tree it never came from failed the build in run 53205988950 after the APK had already been
+        # built, signed, aligned and verified.
+        if relative.parts and relative.parts[0] == "android":
+            continue
+        if path.is_file() and '.godot' not in relative.parts and path.suffix in ['.gd', '.cfg', '.godot', '.svg']:
+            source = ROOT / 'game' / relative
             if source.name == "project.godot" and source.parent == ROOT / "game":
                 expected = hashlib.sha256(android_project(source.read_text(encoding="utf8")).encode("utf8")).hexdigest()
             else:
