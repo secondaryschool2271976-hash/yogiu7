@@ -1,0 +1,60 @@
+{
+ "scenarios": [
+  {
+   "name": "4020 The Tricky: Special Summon from the hand by discarding 1 card",
+   "hand": [
+    [
+     4020,
+     2522
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 4020,
+    "loc": "hand",
+    "kind": "special_summon",
+    "auto_answer": -1
+   },
+   "plan": [
+    {
+     "ch": "list_picks",
+     "v": 0
+    }
+   ],
+   "expect": {
+    "p0.field.0": 4020,
+    "p0.grave.has:2522": true,
+    "p0.grave.count": 1,
+    "p0.banish.count": 0
+   },
+   "note": "Printed text: 'You can Special Summon this card (from your hand) by discarding 1 card.' The cost is any card, so the cell pays with the spell 2522 and asserts it in the GRAVE - a discard, not a banish (banish.count 0) - while the Tricky stands in zone 0. The engine's own 'Choose the card to discard' window is answered by the cell's PLAN, which the drain spends at the end of the act, so the board is read after the answer rather than before it. Row 0 of that window is a Brain Control (2522): the window never offers the card paying its own cost (exclude_cid)."
+  },
+  {
+   "name": "4020 The Tricky CONTROL (must fail): the summon comes from the HAND and nowhere else",
+   "hand": [
+    [
+     2522
+    ],
+    []
+   ],
+   "grave": [
+    [
+     4020
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 4020,
+    "loc": "grave",
+    "kind": "special_summon",
+    "auto_answer": -1
+   },
+   "expect_can": false,
+   "note": "The twin the claim needs: the Tricky is in the Graveyard, not the hand, and the clause summons it FROM THE HAND. The engine's own can_special_summon must answer NO. A hand padded to six makes 'no other card to pay with' unreachable as a control, so the control is the other half of the clause instead."
+  }
+ ]
+}
