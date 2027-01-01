@@ -72,7 +72,7 @@ every pack.
    FALSE RED against the card. The card-written turn-number stamp IS honoured: 2601 Maiden of the
    Millennium Moon survives a 2300 attacker and still pays the damage (`zz_0110_stamp_form_2601.json`).
 
-## Two more traps, cheaper but sharp
+## Three more traps, cheaper but sharp
 
 - **A repeated `internal_id` keeps the FIRST row.** Appending a probe row under an id the pool already
   uses silently measures the row that was there.
@@ -88,3 +88,11 @@ every pack.
   it - the collection, the rewards, the display. A card batch is not measured until PROPGATE has run
   on it. prop layout:
   `attr<<29 | level<<25 | race<<20 | class<<18 | subtype<<17 | (atk/10)<<9 | def/10`.
+- **WINDOWS is a real gate and its allow-list is per FILE, not per directory.**
+  `tools/build_windows.py` keeps a `DEV_ONLY` tuple naming every tracked file that is deliberately
+  not published, one path at a time; a new rig note, runbook or note-in-an-asset-directory has to name
+  itself there **in the same commit that creates it**. This record went red on WINDOWS for exactly
+  that and cost a landing cycle. Do not move the file somewhere else to dodge the check and do not
+  widen the rule to a directory: the per-file list is what makes the check mean anything. The list
+  also asks one question before a path joins it - does the shipped game read this file at runtime? - 
+  and a path the game does read belongs in `prepare_public.allowed()`, not in `DEV_ONLY`.
