@@ -1,0 +1,43 @@
+{
+ "scenarios": [
+  {
+   "name": "4023 Graceful Revival: revive a Level 2 or lower monster from the GY in Attack Position",
+   "field": [
+    [
+     {
+      "card": 4023,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "grave": [
+    [
+     2946
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "kind": "activate",
+    "p": 0,
+    "card": 4023,
+    "loc": "field",
+    "list_picks": [
+     0
+    ]
+   },
+   "expect": {
+    "p0.field.0": 2946,
+    "p0.grave.has:2946": false,
+    "p0.field.5": 4023
+   },
+   "note": "Printed text: 'Activate this card by targeting 1 Level 2 or lower monster in your Graveyard; Special Summon that target in Attack Position.' 2946 Oppressed People is Level 1, so it qualifies and arrives in zone 0; the Trap stays face-up in zone 5, which is what makes the two-way destroy link meaningful. The target is named by card id (pick_ids). CORRECTED 2027-01-01: the earlier note here said 4023 could not be placed and the card was renumbered - that was wrong. The row was placed and then destroyed by this card's own continuous-enforce branch, which treated a face-up 4023 with no recorded link as a broken link. The branch now skips when no link was ever recorded, and the row stays internal_id 4023."
+  }
+ ]
+}

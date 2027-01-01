@@ -2052,7 +2052,16 @@ static func _enforce_graceful_revival(duel) -> void:
 			if CustomDuelOps.zone_idx(duel, gp, gz) != 0 and CustomDuelOps.raw_id(duel, CustomDuelOps.zone_idx(duel, gp, gz)) == 4023 \
 					and CustomDuelOps.is_face_up(duel, gp, gz):
 				var gm: int = int(CustomDuelOps.zflags(duel, gp, gz).get("graceful_mon_z", -1))
-				if gm < 0 or gm > 4 or CustomDuelOps.zone_idx(duel, gp, gm) == 0:
+				# NO LINK RECORDED IS NOT A LINK BROKEN (2027-01-01). Only the activation body writes
+				# `graceful_mon_z`, so a face-up 4023 without it has revived nothing and the card's text says
+				# nothing about it. The first version destroyed it there and the cell never got a board: the rig
+				# places the Trap face-up for a few frames during setup and this branch sent it to the Graveyard
+				# before the act, which read as "FIELD ENTRY LOST AT SETUP ... board now holds 0" (measured on
+				# zz_0107, both under internal_id 4023 and under a renumbered 4028). A Set copy an effect flips
+				# face-up without activating it is the same state and must not be destroyed either.
+				if gm < 0:
+					continue
+				if gm > 4 or CustomDuelOps.zone_idx(duel, gp, gm) == 0:
 					CustomDuelOps.destroy_zone(duel, gp, gz)
 		for gmz in 5:
 			var gmi: int = CustomDuelOps.zone_idx(duel, gp, gmz)
