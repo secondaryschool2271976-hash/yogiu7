@@ -1,0 +1,78 @@
+{
+ "scenarios": [
+  {
+   "name": "4025 Alector: once per turn, target a face-up card and its effects are negated for this turn",
+   "field": [
+    [
+     {
+      "card": 4025,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    [
+     {
+      "card": 37,
+      "zone": 0,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 4025,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "phase": 2,
+    "frames": 220
+   },
+   "expect": {
+    "p1.zflag.0.effects_negated_until": 1
+   },
+   "note": "Printed text: 'Once per turn: You can target 1 face-up card on the field; that target's effects are negated during this turn.' The target is the opponent's monster in zone 0, and the assertion is the zone flag the activation gate already reads, stamped with this turn's number - so the negation lapses by itself when the turn ends. The target is named by CARD ID (pick_ids 37) rather than by position, so the cell says which card it negates.",
+   "pick_ids": [
+    37
+   ]
+  },
+  {
+   "name": "4025 Alector: with two face-up monsters of the SAME Attribute on the opponent's field it Special Summons itself from the hand",
+   "field": [
+    [],
+    [
+     {
+      "card": 2000,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2000,
+      "zone": 1,
+      "c": 0
+     }
+    ]
+   ],
+   "hand": [
+    [
+     4025
+    ],
+    []
+   ],
+   "phase": 2,
+   "act": {
+    "p": 0,
+    "card": 4025,
+    "loc": "hand",
+    "kind": "special_summon"
+   },
+   "expect": {
+    "p0.field.0": 4025
+   },
+   "note": "Printed text: 'If your opponent controls 2 or more face-up monsters of the same Attribute, you can Special Summon this card (from your hand).' Two Blue-Eyes White Dragons are two LIGHT monsters, so the condition holds and Alector arrives in zone 0."
+  }
+ ]
+}

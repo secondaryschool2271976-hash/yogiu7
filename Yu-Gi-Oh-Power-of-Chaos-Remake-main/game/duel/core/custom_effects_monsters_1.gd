@@ -10,6 +10,7 @@ const IDS: Array[int] = [
 	2500, 2501, 2502, 2503, 2504, 2505, 2506, 2508, 2509, 2510,
 	4020, # The Tricky: Special Summon itself from the hand by discarding 1 card (2027-01-01 batch).
 	4022, # Zero Gardna: Tribute itself for a turn of battle protection (2027-01-01 batch).
+	4025, # Alector, Sovereign of Birds: hand Special Summon + once-per-turn negate (2027-01-01 batch).
 	2511, 2512, 2513, 2514, 2515, 2516, 2518, 2519, 2523, 2524,
 	2525, 2526, 2527, 2528, 2531, 2532, 2533, 2534, 2535, 2536,
 	2537, 2538, 2539, 2540, 2541, 2542, 2543, 2544, 2545, 2546,
@@ -248,6 +249,25 @@ static func can_special_summon(duel, p: int, cid: int, loc: int, _slot: int) -> 
 			return lc > 0 and lc == dc
 		2518: # Blue-Eyes Shining Dragon: Tribute 1 BEUD
 			return loc == CustomDuelOps.LOC_HAND and CustomDuelOps.find_zone_of_id(duel, p, CustomDuelOps.NATIVE_BEUD, true) >= 0
+		4025: # Alector: "If your opponent controls 2 or more face-up monsters of the same Attribute, you can Special
+			# Summon this card (from your hand). ... There can only be 1 face-up 'Alector, Sovereign of Birds' on the
+			# field." The two-or-more test is per Attribute: two face-up monsters of DIFFERENT Attributes do not qualify.
+			# The only-1 clause is enforced at this gate (a second copy cannot be summoned while one is face-up); the
+			# continuous half of it - what happens to a second copy that reaches the field another way - has no facility
+			# and is a NAMED GAP, not measured.
+			if loc != CustomDuelOps.LOC_HAND:
+				return false
+			if CustomDuelOps.count_faceup_id(duel, p, 4025) > 0:
+				return false
+			var al_attr := {}
+			for al_z in 5:
+				if CustomDuelOps.zone_idx(duel, opp, al_z) != 0 and CustomDuelOps.is_face_up(duel, opp, al_z):
+					var al_a: int = CustomDuelOps.monster_attr(duel, CustomDuelOps.zone_idx(duel, opp, al_z))
+					al_attr[al_a] = int(al_attr.get(al_a, 0)) + 1
+			for al_k in al_attr:
+				if int(al_attr[al_k]) >= 2:
+					return true
+			return false
 		4020: # The Tricky: "You can Special Summon this card (from your hand) by discarding 1 card." The cost is
 			# any card, not a monster, so the only condition is another card in hand to pay with. No once-per-turn in
 			# the print: the summon is its own limit, and a returned Tricky may be summoned again.
@@ -422,6 +442,8 @@ static func special_summon(duel, p: int, cid: int, loc: int, slot: int) -> int:
 	if not can_special_summon(duel, p, cid, loc, slot):
 		return -1
 	match cid:
+		4025: # Alector: no cost - the condition was the whole gate - so the card simply arrives from the hand.
+			return CustomDuelOps.special_summon_from_pile(duel, p, CustomDuelOps.LOC_HAND, slot, p, true, false)
 		2505: # Holactie
 			for req in [2500, 2501, 2502]:
 				CustomDuelOps.tribute_zone(duel, p, CustomDuelOps.find_zone_of_id(duel, p, req, true))
@@ -862,6 +884,10 @@ static func _wk6_chain_monster(duel, p: int, ctx: Dictionary) -> Array:
 
 static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -> bool:
 	p &= 1
+	if cid == 4025: # Alector: "Once per turn: You can target 1 face-up card on the field; that target's effects are
+		# negated during this turn." Any face-up card, either side, so the gate only needs one to exist.
+		return loc == CustomDuelOps.LOC_FIELD_MONSTER and CustomDuelOps.can_hopt(duel, p, 4025) \
+			and not CustomDuelOps.collect_matching_zones(duel, func(_d, _pl, _zz, idx): return idx != 0 and CustomDuelOps.is_face_up(_d, _pl, _zz)).is_empty()
 	if cid == 4022: # Zero Gardna: a Tribute-Self ignition, usable in either player's turn.
 		return loc == CustomDuelOps.LOC_FIELD_MONSTER and z >= 0 and z < 5
 	var opp = 1 - p
@@ -1132,6 +1158,14 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 	var opp = 1 - p
 	var t = CustomDuelOps.turn_number(duel)
 	match cid:
+		4025: # Alector: target 1 face-up card, either side, and negate its effects for this turn. The negation is the
+			# zone flag the activation gate already reads (CustomEffectsStaples.effects_negated_at), stamped with this
+			# turn's number, so it lapses by itself when the turn ends. The once-per-turn is spent here, not at the gate.
+			var al_pick := func(d, pl, zz, idx) -> bool: return idx != 0 and CustomDuelOps.is_face_up(d, pl, zz)
+			CustomDuelOps.choose_zone_then(duel, p, al_pick, true, true, func(al_t: Dictionary) -> void:
+				CustomDuelOps.mark_hopt(duel, p, 4025)
+				CustomDuelOps.set_zflag_net(duel, int(al_t["p"]), int(al_t["z"]), "effects_negated_until", t))
+			return
 		4022: # Zero Gardna: "You can Tribute this card to activate its effect. If you do, monsters you control
 			# cannot be destroyed by battle, and you take no Battle Damage, during this turn." The Tribute is the cost
 			# and lands first; the two halves are the flags the engine's own battle paths read (no_battle_damage_turn
