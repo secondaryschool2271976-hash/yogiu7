@@ -361,6 +361,16 @@ def install_ads_plugin(stage: Path, template: Path, godot: str) -> None:
     gradle.write_text(gradle.read_text(encoding="utf8").rstrip() + "\n"
                       + (ads / "build_gradle_ads.gradle").read_text(encoding="utf8"),
                       encoding="utf8", newline="\n")
+    # NO GRADLE DAEMON (2027-01-01). The daemon outlives the build and inherits its stdout pipe, and
+    # Godot reads that pipe to EOF: run 53185284314 and run 53195934709 both had gradle fail in under
+    # a minute and the job then sat until its time limit, because the pipe never closed. One build per
+    # run does not benefit from a warm daemon anyway.
+    properties = build / "gradle.properties"
+    properties.write_text(properties.read_text(encoding="utf8").rstrip() + "\n"
+                          + "org.gradle.daemon=false\n", encoding="utf8", newline="\n")
+    # NO local.properties ON PURPOSE. AGP counts it as a third SDK path, and a third path that
+    # disagrees with the environment is the same failure in a new place. One variable, or Godot's
+    # own editor setting, is enough.
     print("Rewarded ads: plugin class, manifest entries and SDK dependencies installed in "
           + str(build), flush=True)
 
@@ -399,8 +409,12 @@ def main():
     # (run 53185284314). The SDK this build resolved with --sdk is the one that must win, so both
     # variables are pinned to it before anything spawns gradle. Godot passes its own SDK through as
     # well, and the editor settings this script's caller writes already point at the same one.
+    # ONE variable, not two that agree: run 53195934709 proved Godot rewrites ANDROID_HOME from its
+    # own editor setting during the export, so pinning both only moves the disagreement. AGP only
+    # complains when it is given more than one path, so ANDROID_SDK_ROOT is removed outright and
+    # ANDROID_HOME is left as the single source.
+    os.environ.pop("ANDROID_SDK_ROOT", None)
     os.environ["ANDROID_HOME"] = str(args.sdk)
-    os.environ["ANDROID_SDK_ROOT"] = str(args.sdk)
     # Los valores históricos siguen siendo los predeterminados del flujo Android.
     data = args.data.resolve()
     work = args.work.resolve() if args.work else OUT
