@@ -9,6 +9,7 @@ const IDS: Array[int] = [
 	373, # Gate Guardian (native id): Special Summon by Tributing Sanga of the Thunder, Kazejin and Suijin.
 	2500, 2501, 2502, 2503, 2504, 2505, 2506, 2508, 2509, 2510,
 	4020, # The Tricky: Special Summon itself from the hand by discarding 1 card (2027-01-01 batch).
+	4022, # Zero Gardna: Tribute itself for a turn of battle protection (2027-01-01 batch).
 	2511, 2512, 2513, 2514, 2515, 2516, 2518, 2519, 2523, 2524,
 	2525, 2526, 2527, 2528, 2531, 2532, 2533, 2534, 2535, 2536,
 	2537, 2538, 2539, 2540, 2541, 2542, 2543, 2544, 2545, 2546,
@@ -861,6 +862,8 @@ static func _wk6_chain_monster(duel, p: int, ctx: Dictionary) -> Array:
 
 static func can_activate(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -> bool:
 	p &= 1
+	if cid == 4022: # Zero Gardna: a Tribute-Self ignition, usable in either player's turn.
+		return loc == CustomDuelOps.LOC_FIELD_MONSTER and z >= 0 and z < 5
 	var opp = 1 - p
 	var ev := str(ctx.get("event", "free"))
 	var t = CustomDuelOps.turn_number(duel)
@@ -1129,6 +1132,20 @@ static func resolve(duel, p: int, cid: int, loc: int, z: int, ctx: Dictionary) -
 	var opp = 1 - p
 	var t = CustomDuelOps.turn_number(duel)
 	match cid:
+		4022: # Zero Gardna: "You can Tribute this card to activate its effect. If you do, monsters you control
+			# cannot be destroyed by battle, and you take no Battle Damage, during this turn." The Tribute is the cost
+			# and lands first; the two halves are the flags the engine's own battle paths read (no_battle_damage_turn
+			# and the per-zone indest_battle stamp), both turn-scoped by the same turn number, and they cover the
+			# monsters I control when it resolves - the print has no "and monsters Summoned after".
+			if loc != CustomDuelOps.LOC_FIELD_MONSTER or z < 0 or z >= 5:
+				return
+			if not CustomDuelOps.tribute_zone(duel, p, z):
+				return
+			CustomDuelOps.set_pflag_net(duel, p, "no_battle_damage_turn", t)
+			for zg_z in 5:
+				if CustomDuelOps.zone_idx(duel, p, zg_z) != 0 and CustomDuelOps.is_face_up(duel, p, zg_z):
+					CustomDuelOps.stamp_indest_battle(duel, p, zg_z)
+			return
 		3218: # Evil HERO Adusted Gold: discard this card (hand -> GY) as the cost, then add Dark Fusion or a card that
 		# lists it from the Deck to the hand. The cost is paid by moving the card that was activated, found by id in the
 		# hand, so the activation itself is the discard and no separate window is raised.

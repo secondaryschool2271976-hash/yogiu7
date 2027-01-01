@@ -1,0 +1,41 @@
+{
+ "scenarios": [
+  {
+   "name": "4022 Zero Gardna: Tribute itself and the card leaves the field for the GY",
+   "field": [
+    [
+     {
+      "card": 4022,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 37,
+      "zone": 1,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "hand": [
+    [],
+    []
+   ],
+   "act": {
+    "kind": "activate",
+    "card": 4022,
+    "loc": "field",
+    "p": 0,
+    "z": 0,
+    "phase": 2,
+    "frames": 220
+   },
+   "expect": {
+    "p0.grave.has:4022": true,
+    "p0.field.0": 0,
+    "p0.field.1": 37
+   },
+   "note": "The Tribute is the cost: the card itself leaves the field into the GY and zone 0 empties, while the other monster I control (37) stays where it is. The protection halves are flags the engine's battle paths read and are measured in a battle cell, not here."
+  }
+ ]
+}
