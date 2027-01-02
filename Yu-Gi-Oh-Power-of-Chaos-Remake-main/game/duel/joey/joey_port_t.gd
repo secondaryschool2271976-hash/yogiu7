@@ -343,6 +343,19 @@ func f5a1f30(p: int) -> int:
 				if effect_card_id(m.u16(a) & 0xfff) == 1099 and (m.u8(a + 6) >> 1 & ~(state >> 5) & ~(state >> 1) & 1) == 0 and _s32(f56dc10(p, _jt_atk(), q, z)) < 0:
 					f578390(q, m.u16(a) & 0xfff, z)
 					f5747e0(q, z << 8 | q & 0xff, (_jt_atk() << 8 | p & 0xff) & 0x7ff, 6)
+					# AND THE CARD TURNS OVER (2027-01-02). The pair above applies Mirror Wall's continuous effect
+					# to the attack but never sets the face-up bit, so the trap reads face down for the rest of the
+					# duel while its halving is in force - measured on the landed tip 36c7443b: p0 7600 and the
+					# attacker at 1200 (the effect applied) with p0.up.5 false (the card still set). The engine's
+					# own activation route does turn the card over: the standby S/T menu issues f578390 then
+					# f577840, and the same board reads "1099" with no (fd) afterwards. This block issues a
+					# different 0x86 payload (the attack pair, not the card id), which is why it does not.
+					# WHY A DIRECT WRITE AND NOT THE MENU'S COMMAND: f577840 is the activation path for a card
+					# being activated on its own, and calling it from inside the declaration dispatch would put a
+					# second activation of the same card into the same pass. The bit is the one thing the pair
+					# leaves behind, so the bit is what is set - byte +6 bit 1, the same bit is_face_up() reads
+					# (custom_duel_ops.gd:2187) and the same bit f543480 counts as face up (duel_port_b.gd:577).
+					m.set_u8(a + 6, m.u8(a + 6) | 2)
 		3:
 			if f5a0f00() != 0:
 				return 0

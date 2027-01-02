@@ -1,0 +1,114 @@
+{
+ "scenarios": [
+  {
+   "name": "MW FACE-UP MUTANT (must fail): the same board with the pre-fix expectation - the card stays face down",
+   "hand": [
+    [
+     3136,
+     1099,
+     1027,
+     1027,
+     1027
+    ],
+    [
+     81,
+     1027,
+     1027,
+     1027,
+     1027
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 3136,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 0
+    }
+   ],
+   "jst": [
+    {
+     "p": 0,
+     "card": 1099
+    }
+   ],
+   "jgy": [],
+   "act": {
+    "p": 1,
+    "card": 81,
+    "loc": "field",
+    "kind": "joey_battle",
+    "az": 0,
+    "dz": 0,
+    "frames": 30,
+    "dlg": true,
+    "dlg_ans": 1,
+    "resp": false
+   },
+   "expect": {
+    "p0.up.5": false
+   },
+   "note": "One key on purpose. The effect half is mw_1099_claim.json; this cell is the second defect, that the declaration block applies a continuous trap without turning it over. The mutant below asserts the pre-fix state of that same byte.",
+   "expect_fail": true
+  },
+  {
+   "name": "MW FACE-UP: 1099 Mirror Wall set in p0 zone 5, the attack is declared and the trap activates - the card must READ FACE UP in its zone afterwards",
+   "hand": [
+    [
+     3136,
+     1099,
+     1027,
+     1027,
+     1027
+    ],
+    [
+     81,
+     1027,
+     1027,
+     1027,
+     1027
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 3136,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 0
+    }
+   ],
+   "jst": [
+    {
+     "p": 0,
+     "card": 1099
+    }
+   ],
+   "jgy": [],
+   "act": {
+    "p": 1,
+    "card": 81,
+    "loc": "field",
+    "kind": "joey_battle",
+    "az": 0,
+    "dz": 0,
+    "frames": 30,
+    "dlg": true,
+    "dlg_ans": 1,
+    "resp": false
+   },
+   "expect": {
+    "p0.up.5": true
+   },
+   "note": "One key on purpose. The effect half is mw_1099_claim.json; this cell is the second defect, that the declaration block applies a continuous trap without turning it over. The mutant below asserts the pre-fix state of that same byte."
+  }
+ ],
+ "_note": "THE FACE-UP HALF OF THE DECLARATION BLOCK (2027-01-02). One key on purpose: p0.up.5 is is_face_up() on the trap's own zone (custom_duel_ops.gd:2187), the same byte f543480 counts as face up (duel_port_b.gd:577). On the landed tip 36c7443b the declaration block applied Mirror Wall's halving (p0 7600, attacker 1200) while the card still read face down; the engine's own standby-menu activation of the same card does turn it over. The mutant asserts the pre-fix state of that byte and must fail. The effect half of this board is mw_1099_claim.json."
+}
