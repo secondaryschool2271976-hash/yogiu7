@@ -299,9 +299,15 @@ func f5a1f30(p: int) -> int:
 			# and attack_decision_take returns -2, so a re-stamp tied to this block never ran at all.
 			if _jt_def() != jt_dz_before:
 				f5a0e30()
-			# THE GENERIC TRAP OFFER (2026-12-29). The two blocks above offer Mirror Wall (1099) and Fairy Box
-			# (1424) by name; every other set Trap that answers an attack declaration was never offered on this
-			# route, so 15 custom Traps were dead here while the core route offered them. This asks the defending
+			# THE GENERIC TRAP OFFER (2026-12-29). One block above offers Mirror Wall (1099) by name, on THIS
+			# declaration; every other set Trap that answers an attack declaration was never offered on this
+			# route, so 15 custom Traps were dead here while the core route offered them. (This comment used to
+			# say "the two blocks above offer Mirror Wall (1099) and Fairy Box (1424) by name", which was wrong
+			# twice over, 2027-01-02: there is one block above, not two, and Fairy Box is 0x590 in this adapter
+			# - it has code in the standby S/T list (joey_port_s.gd:248/283) and in the activation-legality arm
+			# (joey_port_ze.gd:360), and its rule is a standby-phase coin toss, so it neither has nor wants a
+			# declaration block. A decimal-id reader looking for 1424 here finds nothing and concludes the card
+			# is absent, which is how this line cost an afternoon.) This asks the defending
 			# player about each eligible set Trap, in order, and holds the declaration while a question is out -
 			# the same shape attack_decision_hold uses. Declining one does not forfeit the next.
 			# ONE DAMAGE WINDOW PER BATTLE, the same facility as duel_port_m.gd f5736f0 state 0 and the twin of
