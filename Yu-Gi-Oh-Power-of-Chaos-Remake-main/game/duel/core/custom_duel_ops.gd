@@ -1160,6 +1160,17 @@ static func joey_trap_offer_eligible(duel, def_p: int, atk_p: int, atk_z: int, d
 		if cid == 0 or is_face_up(duel, def_p & 1, z):
 			continue
 		if not CustomCardEffects.handles(cid):
+			# A NATIVE CARD THE OFFER CAN RUN (2027-01-02). Everything above is a custom card with its own handler
+			# and its own can_activate rule; a native id has neither, so it was dropped here and 1056 Mirror Force
+			# was never even a candidate on this route (measured 2027-01-02: set in the defender's zone 5, the
+			# attack resolved for the full damage with the trap still face down). Mirror Force is admitted on its
+			# own printed condition and nothing else is: the attacking monster exists and is in ATTACK POSITION.
+			# is_atk_pos is the engine's own test - (u8(zone+6) & 1) == 0, the bit the core's 0x420 arm
+			# (duel_port_i.gd:1070) gates on. It is NOT is_face_up, which reads bit 1 and answers a different
+			# question; a face-down defence-position monster passes one and fails the other.
+			if cid == NATIVE_MIRROR_FORCE and atk_z >= 0 and atk_z < 5 \
+					and zone_idx(duel, atk_p & 1, atk_z) != 0 and is_atk_pos(duel, atk_p & 1, atk_z):
+				out.append(z)
 			continue
 		if CustomEffectsTraps.can_activate(duel, def_p & 1, cid, LOC_FIELD_ST, z, ctx.duplicate()):
 			out.append(z)
@@ -1205,7 +1216,30 @@ static func joey_trap_offer_step(duel, atk_p: int, atk_z: int, def_p: int, def_z
 		# joey_port_t.gd issue 0x35/0x37 and end the step. Issuing negate_attack from this callback did not stop
 		# the battle - the port had already taken its decision in the same pass (measured 2026-12-29, q15/q16).
 		var _lp_b: int = get_lp(duel, def_p & 1)
-		var _r1: bool = CustomCardEffects.resolve_chain_link(duel, def_p & 1, cid, LOC_FIELD_ST, z, ctx)
+		var _r1: bool = false
+		if cid == NATIVE_MIRROR_FORCE:
+			# MIRROR FORCE'S OWN RULE, RESTATED (2027-01-02). There is no custom handler to hand this card to, so
+			# the offer runs the rule itself, mirroring the core's arm (duel_port_i.gd:1070) clause for clause:
+			# every monster the ATTACKING player controls that is in attack position is destroyed, no count, no
+			# target choice and no prompt - the engine's arm asks nothing and neither does this. Destruction goes
+			# through destroy_zone, the same primitive the 15 custom traps on this route use, so the "cannot be
+			# destroyed by Spell/Trap effects" protections are enforced by one reader and not two: destroy_zone
+			# checks wildheart_trap_immune/trap_immune_at for a non-battle destruction (custom_duel_ops.gd:4590).
+			# The attack is negated by the existing line below, not by this branch: destroying the attacker empties
+			# zone_idx(atk_p, atk_z), which is exactly what `_negated` already tests.
+			# THE SOURCE HAS TO BE PUSHED, or the protections do not apply: destroy_zone's non-battle gates ask
+			# trap_immune_at/wildheart_trap_immune, and both return false unless state["effect_source"] is "trap"
+			# (custom_duel_ops.gd:9577-9595). The custom path gets that for free because resolve_chain_link writes
+			# the three SRC_KEYS at its top; a native branch that skips resolve_chain_link has to write them itself
+			# or "cannot be destroyed by Trap effects" silently stops holding on this route. Same push/pop pair the
+			# deferred callbacks use, so the keys cannot leak into a later effect.
+			var _mf_src: Dictionary = _src_push(duel, {"effect_source": "trap", "effect_source_p": def_p & 1, "effect_source_id": cid})
+			for _mf_slot in range(5):
+				if zone_idx(duel, atk_p & 1, _mf_slot) != 0 and is_atk_pos(duel, atk_p & 1, _mf_slot):
+					destroy_zone(duel, atk_p & 1, _mf_slot, false)
+			_src_pop(duel, _mf_src)
+		else:
+			_r1 = CustomCardEffects.resolve_chain_link(duel, def_p & 1, cid, LOC_FIELD_ST, z, ctx)
 		var _lp_m: int = get_lp(duel, def_p & 1)
 		send_zone_to_gy(duel, def_p & 1, z)
 		var ad: Dictionary = attack_decision(duel)

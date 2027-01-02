@@ -1,0 +1,125 @@
+{
+ "scenarios": [
+  {
+   "name": "MF 1056 MUTANT (must fail): the same board and the same act with the pre-fix expectation - the battle resolves, 3136 destroyed, p0 6400, 1056 still set",
+   "hand": [
+    [
+     3136,
+     1056,
+     1027,
+     1027,
+     1027
+    ],
+    [
+     81,
+     1027,
+     1027,
+     1027,
+     1027
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 3136,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 0
+    }
+   ],
+   "jst": [
+    {
+     "p": 0,
+     "card": 1056
+    }
+   ],
+   "jgy": [],
+   "act": {
+    "p": 1,
+    "card": 81,
+    "loc": "field",
+    "kind": "joey_battle",
+    "az": 0,
+    "dz": 0,
+    "frames": 30,
+    "dlg": true,
+    "dlg_ans": 1,
+    "resp": false
+   },
+   "expect": {
+    "p0.lp": 6400,
+    "p0.field.0": 0,
+    "p1.field.0": 81,
+    "p0.grave.has:1056": false
+   },
+   "note": "The pre-fix board: the battle resolves over the trap. Every key it inverts is named in control_keys, so the harness can credit the CONTROL verdict on the keys the claim asserts.",
+   "expect_fail": true,
+   "control_keys": [
+    "p0.lp",
+    "p0.field.0",
+    "p1.field.0",
+    "p0.grave.has:1056"
+   ]
+  },
+  {
+   "name": "MF 1056 Mirror Force set in p0 zone 5, p1 81 (2400) attacks p0 3136 (800) - the offer fires, every attack-position monster the attacker controls is destroyed, the attack is negated, p0 8000, 1056 to GY",
+   "hand": [
+    [
+     3136,
+     1056,
+     1027,
+     1027,
+     1027
+    ],
+    [
+     81,
+     1027,
+     1027,
+     1027,
+     1027
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 3136,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 0
+    }
+   ],
+   "jst": [
+    {
+     "p": 0,
+     "card": 1056
+    }
+   ],
+   "jgy": [],
+   "act": {
+    "p": 1,
+    "card": 81,
+    "loc": "field",
+    "kind": "joey_battle",
+    "az": 0,
+    "dz": 0,
+    "frames": 30,
+    "dlg": true,
+    "dlg_ans": 1,
+    "resp": false
+   },
+   "expect": {
+    "p0.lp": 8000,
+    "p0.field.0": 3136,
+    "p1.field.0": 0,
+    "p0.grave.has:1056": true
+   },
+   "note": "Mirror Force is engine-native: it has no CustomEffectsTraps rule, so the offer admits it on its printed condition (attacker exists and is in attack position) and destroys the attacking player's attack-position monsters through destroy_zone, with the effect source pushed as a trap so the trap-immunity readers apply. The mutant below is the same board with the pre-fix expectation and must fail."
+  }
+ ]
+}

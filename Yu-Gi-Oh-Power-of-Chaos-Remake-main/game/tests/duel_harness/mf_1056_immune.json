@@ -1,0 +1,74 @@
+{
+ "scenarios": [
+  {
+   "name": "MF 1056 immunity: the attacker dies, a monster flagged trap_immune survives, 1056 goes to the GY",
+   "hand": [
+    [
+     3136,
+     1056,
+     1027,
+     1027,
+     1027
+    ],
+    [
+     81,
+     5,
+     1027,
+     1027,
+     1027
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 3136,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 5,
+     "zone": 1
+    }
+   ],
+   "jst": [
+    {
+     "p": 0,
+     "card": 1056
+    }
+   ],
+   "jgy": [],
+   "act": {
+    "p": 1,
+    "card": 81,
+    "loc": "field",
+    "kind": "joey_battle",
+    "az": 0,
+    "dz": 0,
+    "frames": 30,
+    "dlg": true,
+    "dlg_ans": 1,
+    "resp": false
+   },
+   "expect": {
+    "p1.field.0": 0,
+    "p1.field.1": 5,
+    "p0.grave.has:1056": true
+   },
+   "set_zflags": [
+    {
+     "p": 1,
+     "z": 1,
+     "flags": {
+      "trap_immune": true
+     }
+    }
+   ],
+   "note": "p0.lp is NOT asserted: the drive runs a second battle afterwards (card 5 attacks 3136) and the LP moves for a reason this cell is not about. The discriminating keys are the two monsters."
+  }
+ ]
+}
