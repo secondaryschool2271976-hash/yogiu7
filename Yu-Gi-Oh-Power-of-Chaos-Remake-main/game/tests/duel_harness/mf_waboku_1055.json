@@ -1,0 +1,111 @@
+{
+ "_note": "WABOKU 1055 ON THE JOEY DECLARATION (2027-01-02). Waboku is native, so the generic offer never saw it: measured dead on the landed tip - the attack resolved for the full 1600 and the trap stayed set. Its rule is a TURN, not a moment: no battle damage this turn and the defender's monsters are not destroyed by battle. The offer admits it with no board condition (its printed timing is the declaration itself) and resolves it through the two turn-scoped flags the custom layer already writes for the cards that print the same sentence - the player flag no_battle_damage_turn and the per-zone indest_battle stamp carrying the turn number. The claim's live key is the Trap reaching the GY; the CONTROL cell on the same board with no Trap is the witness that the untouched LP and the surviving monster are the card's doing.",
+ "scenarios": [
+  {
+   "name": "WABOKU CONTROL (no card): the same board with no Trap set - the battle resolves, 3136 destroyed, p0 6400",
+   "hand": [
+    [
+     3136,
+     1027,
+     1027,
+     1027,
+     1027
+    ],
+    [
+     81,
+     1027,
+     1027,
+     1027,
+     1027
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 3136,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 0
+    }
+   ],
+   "jst": [],
+   "jgy": [],
+   "act": {
+    "p": 1,
+    "card": 81,
+    "loc": "field",
+    "kind": "joey_battle",
+    "az": 0,
+    "dz": 0,
+    "frames": 30,
+    "dlg": true,
+    "dlg_ans": 1,
+    "resp": false
+   },
+   "expect": {
+    "p0.lp": 6400,
+    "p0.field.0": 0
+   },
+   "note": "The witness that the claim's unchanged LP and survivor are the card's doing: same board, same act, no Trap, and the battle does its full damage."
+  },
+  {
+   "name": "WABOKU 1055: set in p0 zone 5, p1 81 (2400) attacks p0 3136 (800) - the card prints: no battle damage this turn and p0's monsters are not destroyed by battle. Claim: p0 8000, 3136 alive, 1055 to GY",
+   "hand": [
+    [
+     3136,
+     1055,
+     1027,
+     1027,
+     1027
+    ],
+    [
+     81,
+     1027,
+     1027,
+     1027,
+     1027
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 3136,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 0
+    }
+   ],
+   "jst": [
+    {
+     "p": 0,
+     "card": 1055
+    }
+   ],
+   "jgy": [],
+   "act": {
+    "p": 1,
+    "card": 81,
+    "loc": "field",
+    "kind": "joey_battle",
+    "az": 0,
+    "dz": 0,
+    "frames": 30,
+    "dlg": true,
+    "dlg_ans": 1,
+    "resp": false
+   },
+   "expect": {
+    "p0.lp": 8000,
+    "p0.field.0": 3136,
+    "p0.grave.has:1055": true
+   },
+   "note": "The tree is the control: on the landed tip this is expected RED if Waboku cannot be activated at a declaration. The mutant asserts the no-card outcome and must fail if the card works."
+  }
+ ]
+}

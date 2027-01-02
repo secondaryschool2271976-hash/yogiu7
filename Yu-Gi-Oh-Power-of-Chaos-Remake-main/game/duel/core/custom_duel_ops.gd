@@ -255,6 +255,9 @@ const NATIVE_MONSTER_REBORN := 1008
 const NATIVE_POT_OF_GREED := 1010
 const NATIVE_POLYMERIZATION := 1003
 const NATIVE_MIRROR_FORCE := 1056
+## Waboku. A Normal Trap whose rule is a TURN, not a moment: "you take no battle damage this turn, also your
+## monsters cannot be destroyed by battle this turn". It is native, so it has no CustomEffectsTraps rule.
+const NATIVE_WABOKU := 1055
 const NATIVE_TOON_WORLD := 954
 const NATIVE_CRUSH_CARD := 660
 const NATIVE_UMI := 333
@@ -1171,6 +1174,12 @@ static func joey_trap_offer_eligible(duel, def_p: int, atk_p: int, atk_z: int, d
 			if cid == NATIVE_MIRROR_FORCE and atk_z >= 0 and atk_z < 5 \
 					and zone_idx(duel, atk_p & 1, atk_z) != 0 and is_atk_pos(duel, atk_p & 1, atk_z):
 				out.append(z)
+			elif cid == NATIVE_WABOKU:
+				# WABOKU ASKS NOTHING OF THE BOARD (2027-01-02). Its printed timing is "when an attack is
+				# declared", and unlike Mirror Force it does not care where the attacker is or what it is: it
+				# protects the DEFENDER for the rest of the turn. So the only condition is that a declaration
+				# is being resolved, which is where this function is called from.
+				out.append(z)
 			continue
 		if CustomEffectsTraps.can_activate(duel, def_p & 1, cid, LOC_FIELD_ST, z, ctx.duplicate()):
 			out.append(z)
@@ -1238,6 +1247,19 @@ static func joey_trap_offer_step(duel, atk_p: int, atk_z: int, def_p: int, def_z
 				if zone_idx(duel, atk_p & 1, _mf_slot) != 0 and is_atk_pos(duel, atk_p & 1, _mf_slot):
 					destroy_zone(duel, atk_p & 1, _mf_slot, false)
 			_src_pop(duel, _mf_src)
+		elif cid == NATIVE_WABOKU:
+			# WABOKU'S RULE IS A TURN, AND THE ENGINE'S TWO READERS ALREADY EXIST (2027-01-02). It is not a
+			# resolution that touches a card: it protects the DEFENDER for the rest of the turn, so both halves are
+			# the turn-scoped flags the custom layer already writes for the cards that print the same sentence
+			# (Heroic Challenger - Swordshield 3647, Winged Kuriboh): the player flag no_battle_damage_turn, read
+			# by battle_damage (custom_duel_ops.gd:1029) before any LP moves, and the per-zone indest_battle stamp,
+			# read by indest_battle_holds (custom_duel_ops.gd:4419) which treats an INT as "this turn only" and a
+			# bool as permanent - so stamping the turn number gives exactly the printed duration and nothing
+			# outlives the turn. No new flag, no new reader, no change to a shared path.
+			set_pflag_net(duel, def_p & 1, "no_battle_damage_turn", turn_number(duel))
+			for _wb_z in range(5):
+				if zone_idx(duel, def_p & 1, _wb_z) != 0:
+					stamp_indest_battle(duel, def_p & 1, _wb_z)
 		else:
 			_r1 = CustomCardEffects.resolve_chain_link(duel, def_p & 1, cid, LOC_FIELD_ST, z, ctx)
 		var _lp_m: int = get_lp(duel, def_p & 1)
