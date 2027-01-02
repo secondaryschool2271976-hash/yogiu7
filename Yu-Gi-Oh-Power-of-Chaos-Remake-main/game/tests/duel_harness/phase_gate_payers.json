@@ -1,0 +1,278 @@
+{
+ "scenarios": [
+  {
+   "name": "2679 Wave-Motion Cannon DOUBLED TICK: leave SP, re-enter SP (one counter), counter 1 -> 2 with SP held, SP again - one physical Standby, two counters total",
+   "note": "phase-gate witness for 2679: the setup tick places one counter, the re-entry places the second, and the held-SP move must place no third. Pre-fix the same steps place three. Control tree de1f2c23.",
+   "first": 0,
+   "deck_only": [
+    [
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521
+    ],
+    [
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2679,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 1,
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "phase",
+      "p": 0,
+      "phase": 2
+     },
+     {
+      "op": "phase",
+      "p": 0,
+      "phase": 1
+     },
+     {
+      "op": "turn",
+      "n": 2,
+      "tp": 0
+     },
+     {
+      "op": "phase",
+      "p": 0,
+      "phase": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.zflag.5.wmc_counters": 2
+   }
+  },
+  {
+   "name": "2852 Nightmare Wheel DOUBLED TICK: SP pass, leave SP, re-enter SP, counter move with SP held, SP again - 500 damage once per physical Standby",
+   "note": "phase-gate witness for 2852: the trap is preequipped to p0's own monster so the handler has a live link. Pre-fix the held-SP move pays a third 500. Control tree de1f2c23.",
+   "first": 0,
+   "deck_only": [
+    [
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521
+    ],
+    [
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 3136,
+      "zone": 0,
+      "c": 0
+     },
+     {
+      "card": 2852,
+      "zone": 5,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "preequip": [
+    {
+     "p": 0,
+     "eq": 5,
+     "tgt": 0
+    }
+   ],
+   "phase": 1,
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "phase",
+      "p": 0,
+      "phase": 2
+     },
+     {
+      "op": "phase",
+      "p": 0,
+      "phase": 1
+     },
+     {
+      "op": "turn",
+      "n": 2,
+      "tp": 0
+     },
+     {
+      "op": "phase",
+      "p": 0,
+      "phase": 1
+     }
+    ]
+   },
+   "expect": {
+    "p1.lp": 7000
+   }
+  }
+ ]
+}
