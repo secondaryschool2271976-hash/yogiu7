@@ -273,6 +273,137 @@
    "expect": {
     "p1.lp": 7000
    }
+  },
+  {
+   "name": "2643 Silent Swordsman Zero DOUBLED TICK: one lv_bonus per Standby Phase - setup pass, leave SP, re-enter SP, counter move with SP held, SP again - must not tick a third time",
+   "note": "phase-gate witness for 2643: the handler adds +1 lv_bonus on its own zone each Standby Phase (monsters_1:3170 and the opponent-side loop at :3183). Pre-fix the held-SP move adds a third. Control tree de1f2c23.",
+   "first": 0,
+   "deck_only": [
+    [
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521
+    ],
+    [
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     3136,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521,
+     2521
+    ]
+   ],
+   "field": [
+    [
+     {
+      "card": 2643,
+      "zone": 0,
+      "c": 0
+     }
+    ],
+    []
+   ],
+   "phase": 1,
+   "act": {
+    "kind": "p16_steps",
+    "p": 0,
+    "steps": [
+     {
+      "op": "phase",
+      "p": 0,
+      "phase": 2
+     },
+     {
+      "op": "phase",
+      "p": 0,
+      "phase": 1
+     },
+     {
+      "op": "turn",
+      "n": 2,
+      "tp": 0
+     },
+     {
+      "op": "phase",
+      "p": 0,
+      "phase": 1
+     }
+    ]
+   },
+   "expect": {
+    "p0.zflag.0.lv_bonus": 3
+   }
   }
  ]
 }
