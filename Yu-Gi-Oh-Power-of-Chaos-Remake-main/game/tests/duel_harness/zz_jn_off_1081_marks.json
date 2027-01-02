@@ -3,7 +3,7 @@
  "scenarios": [
   {
    "name": "1081 JOEY ROUTE (real hand menu): the card is activated through f5b8c60, its five-mark window is marked by the pump, and the marked five are the ones split",
-   "note": "Marks are list rows 0,1,2,3,5, so row-4 (2589) is not marked and must stay in the Deck while 2521 leaves it. The log's HANDWINDOW / HWTABLE / HWARMED lines say which arm of f5b8c60 the route reached. The opponent's choice (ask_pick over the five revealed, custom_effects_spells.gd:676) is declared here as answers [0], so the split's take() callback runs: the kept card to the activator's hand, the other four to the Graveyard, 1081 itself to the Graveyard. The opponent's choice is declared through `plan` (the ordered queue: the marks window takes its own list_marks, then the ask_pick question takes answers 0), so the split's take() runs: row 0 of the revealed (2624) to the activator's hand, the other four to the Graveyard, 1081 itself to the Graveyard. CLAIM: the seat, not the card's destination. On the fixed route the CPU seat answers its own pick and the split executes - 2624 to the hand, 2521 to the GY, 2624 out of the Deck. The card's OWN destination is NOT asserted here: on the cast route the resolved Spell stays in S/T zone 5 and never reaches either GY even at 2000x6 drain, while the Core route sends it at activation. That is a separate defect with its own population, owned by todo-01MB5XKQ0EKHR1NRV9X0XBCA29, and its assert comes back into this cell when that lands. A red for it here would be indistinguishable from a real one, which is why the cell claims three ids and names the row.",
+   "note": "Marks are list rows 0,1,2,3,5, so row-4 (2589) is not marked and must stay in the Deck while 2521 leaves it. The log's HANDWINDOW / HWTABLE / HWARMED lines say which arm of f5b8c60 the route reached. The opponent's choice (ask_pick over the five revealed, custom_effects_spells.gd:676) is declared here as answers [0], so the split's take() callback runs: the kept card to the activator's hand, the other four to the Graveyard, 1081 itself to the Graveyard. The opponent's choice is declared through `plan` (the ordered queue: the marks window takes its own list_marks, then the ask_pick question takes answers 0), so the split's take() runs: row 0 of the revealed (2624) to the activator's hand, the other four to the Graveyard, 1081 itself to the Graveyard. CLAIM: the seat, not the card's destination. On the fixed route the CPU seat answers its own pick and the split executes - 2624 to the hand, 2521 to the GY, 2624 out of the Deck. The card's OWN destination is NOT asserted here: on the cast route the resolved Spell stays in S/T zone 5 and never reaches either GY even at 2000x6 drain, while the Core route sends it at activation. That is a separate defect with its own population, owned by todo-01MB5XKQ0EKHR1NRV9X0XBCA29, and its assert comes back into this cell when that lands. A red for it here would be indistinguishable from a real one, which is why the cell claims three ids and names the row. THE SPELL ITSELF IS ASSERTED (2027-01-02): p0.field.5 == 0 and p0.grave.has:1081 == true. Until these two keys existed this cell was green whether the Spell left S/T zone 5 or sat there forever - it asserted the split and the hand only - which is how a two-day-old premise about the card never leaving the field survived a green cell. The card leaves when the hand window closes and the resolution completes; measured on 36c7443b at frame 4 in zone 5 and at HWRESULT in the GY.",
    "hand": [
     [
      1081
@@ -40,7 +40,9 @@
    "expect": {
     "p0.hand.has:2624": true,
     "p0.grave.has:2521": true,
-    "p0.deck.has:2624": false
+    "p0.deck.has:2624": false,
+    "p0.field.5": 0,
+    "p0.grave.has:1081": true
    },
    "list_marks": [
     0,
