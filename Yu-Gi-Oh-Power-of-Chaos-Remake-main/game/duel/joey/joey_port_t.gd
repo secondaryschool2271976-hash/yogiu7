@@ -330,7 +330,17 @@ func f5a1f30(p: int) -> int:
 			for z in range(5, 10):
 				var a := JoeyMem.zone(q, z)
 				var state := m.u32(a + 0x8c)
-				if effect_card_id(m.u16(a) & 0xfff) == 1099 and (m.u8(a + 6) >> 1 & ~(state >> 5) & ~(state >> 1) & 1) != 0 and _s32(f56dc10(p, _jt_atk(), q, z)) < 0:
+				# FACE-DOWN, NOT FACE-UP (2027-01-02). byte+6 bit 1 is FACE UP in this engine - the reading
+				# duel_port_b.gd:577 uses in f543480 ("Con face_up cuentan las boca arriba", face_up counts the
+				# face-UP cards) and the one custom_duel_ops.gd:2187 is_face_up() implements. A set S/T reads
+				# byte6=0x00; a face-up card reads 0x02. This gate asked for bit 1 SET, i.e. for a card that was
+				# already face up, so a set Mirror Wall could never satisfy it and the block never fired.
+				# MEASURED 2027-01-02 on ae5ce41, --game=joey, cell mw_1099_claim.json (1099 set in p0 zone 5,
+				# p1's 81 at 2400 attacks p0's 3136 at 800): with this gate at != 0 the attack resolved for the
+				# full 1600 and the card stayed face down (p0 lp 6400, 81 @2400); with it at == 0 the trap
+				# activates and Mirror Wall's own halving applies (p0 lp 7600, 81 @1200). Same cell, same board,
+				# two trees: the tree is the cell's control.
+				if effect_card_id(m.u16(a) & 0xfff) == 1099 and (m.u8(a + 6) >> 1 & ~(state >> 5) & ~(state >> 1) & 1) == 0 and _s32(f56dc10(p, _jt_atk(), q, z)) < 0:
 					f578390(q, m.u16(a) & 0xfff, z)
 					f5747e0(q, z << 8 | q & 0xff, (_jt_atk() << 8 | p & 0xff) & 0x7ff, 6)
 		3:

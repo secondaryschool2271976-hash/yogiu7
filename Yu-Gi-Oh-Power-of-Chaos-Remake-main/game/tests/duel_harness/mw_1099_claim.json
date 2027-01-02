@@ -1,0 +1,112 @@
+{
+ "_note": "THE NATIVE SET-TRAP GATE, measured as a pair (2027-01-02). 1099 Mirror Wall face down in p0 zone 5, p1's 81 (2400) attacks p0's 3136 (800). On ae5ce41 the Joey adapter's declaration block (joey_port_t.gd f5a1f30 state 2) gated the set card on byte+6 bit 1 being SET, which is the engine's FACE-UP bit (duel_port_b.gd:577, custom_duel_ops.gd:2187 is_face_up), so a set card could never satisfy it: the attack resolved for the full 1600 and the card stayed face down. With the gate flipped to == 0 the trap activates and Mirror Wall's own halving applies: p0 7600 and the attacker reads 1200 at the end. The mutant is the same board with the pre-fix expectation and must fail on the fixed tree. Both cells are joey_battle drives; the hands are five 1027 placeholders each so the CPU has no filler card to take control of the defender with.",
+ "scenarios": [
+  {
+   "name": "MW 1099 MUTANT (must fail): the same board and the same act with the pre-fix expectation - the battle resolves for the full 1600 and p0 sits at 6400",
+   "hand": [
+    [
+     3136,
+     1099,
+     1027,
+     1027,
+     1027
+    ],
+    [
+     81,
+     1027,
+     1027,
+     1027,
+     1027
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 3136,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 0
+    }
+   ],
+   "jst": [
+    {
+     "p": 0,
+     "card": 1099
+    }
+   ],
+   "jgy": [],
+   "act": {
+    "p": 1,
+    "card": 81,
+    "loc": "field",
+    "kind": "joey_battle",
+    "az": 0,
+    "dz": 0,
+    "frames": 30,
+    "dlg": true,
+    "dlg_ans": 1,
+    "resp": false
+   },
+   "expect": {
+    "p0.lp": 6400
+   },
+   "expect_fail": true
+  },
+  {
+   "name": "MW 1099 Mirror Wall set in p0 zone 5, p1 81 (2400) attacks p0 3136 (800) - the trap activates, the attacker is halved to 1200 and p0 takes 400 (7600)",
+   "hand": [
+    [
+     3136,
+     1099,
+     1027,
+     1027,
+     1027
+    ],
+    [
+     81,
+     1027,
+     1027,
+     1027,
+     1027
+    ]
+   ],
+   "jfield": [
+    {
+     "p": 0,
+     "card": 3136,
+     "zone": 0
+    },
+    {
+     "p": 1,
+     "card": 81,
+     "zone": 0
+    }
+   ],
+   "jst": [
+    {
+     "p": 0,
+     "card": 1099
+    }
+   ],
+   "jgy": [],
+   "act": {
+    "p": 1,
+    "card": 81,
+    "loc": "field",
+    "kind": "joey_battle",
+    "az": 0,
+    "dz": 0,
+    "frames": 30,
+    "dlg": true,
+    "dlg_ans": 1,
+    "resp": false
+   },
+   "expect": {
+    "p0.lp": 7600
+   }
+  }
+ ]
+}
