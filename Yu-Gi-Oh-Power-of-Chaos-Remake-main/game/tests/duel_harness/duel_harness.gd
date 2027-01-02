@@ -532,6 +532,16 @@ var _cell_answers_declared: bool = false
 ## corpus declares a bare "answers", so the ambiguous branch covers nobody).
 const DECL_DLG_KEYS := ["dlg_ans", "dlg_answer", "answer", "confirm_answers"]
 const DECL_LIST_KEYS := ["list_ans", "list_picks", "declare_picks", "prompt_pick", "prompt_picks", "pile_picks", "net_picks", "pick_ids"]
+## THE CHANNEL EACH DECLARATION BELONGS TO (2027-01-02). The credit sites write the channel's own name, and a cell may
+## declare a synonym of it: a dialog answer is credited "dlg_ans" on some routes and "answers" on others, a list window
+## "list_picks" / "list_ans" / "prompt_pick". DECLARED BUT NEVER CONSULTED asks whether the CHANNEL was consulted, so a
+## cell is not accused of a declaration its own route did consume under another name.
+const DECL_KEY_FAMILY := {
+	"dlg_ans": "dlg", "dlg_answer": "dlg", "answer": "dlg", "confirm_answers": "dlg", "answers": "dlg", "bp_ans": "dlg",
+	"list_ans": "list", "list_picks": "list", "declare_picks": "list", "prompt_pick": "list", "prompt_picks": "list",
+	"pile_picks": "list", "pick_ids": "list", "list_marks": "list",
+	"net_answers": "net", "net_picks": "net",
+}
 var _decl_dlg: bool = false
 var _decl_list: bool = false
 var _sc_allow_open: bool = false   # true when the reason is "every claim already held before the act"  # true when the reason is the INSTRUMENT's own guard, not an unanswered prompt     # cells that came back UNMEASURED this run (its own third state, never a pass, never a card finding)
@@ -6010,7 +6020,6 @@ func _run() -> void:
 			# chain's own decision, and a rule added above it is honoured without touching this block.
 			# REPORT ONLY UNTIL THE POPULATION IS KNOWN: the line prints on every qualifying cell, the REFUSAL is behind
 			# --nr=refuse (default: report), which is R-DU's own order. A cell may opt out with allow_unevaluated + a reason.
-			_dbnc_report(sc, _sc_name)
 			var _nr_allow: String = str(sc.get("allow_unevaluated", "")).strip_edges()
 			var _nr_ctl_early: bool = bool(_cov_control_by_cell.get(_sc_name, false))
 			if not _nr_ctl_early and _cov_decl_n > _cov_eval_n:
@@ -6252,6 +6261,7 @@ func _run() -> void:
 		print("== DESTROY_ATTEMPTS p0=%d p1=%d" % [int(_cell_da[0]), int(_cell_da[1])])
 		_soc_setup = CustomCardEffects.soc_setup
 		_soc_act = CustomCardEffects.soc_act
+		_dbnc_report(sc, _sc_name)
 		print(("== CELL '%s' %s (failure_events+%d guards+%d guards_absorbed+%d asserted+%d setup_clears+%d unconsumed_decl+%d decl_unused+%d pump_at_end+%d wrong_window+%d credit_still_open+%d refused_dropped+%d,soc_setup=%d,soc_act=%d%s%s%s)" % [_sc_name, _cell_verdict, failures - fail_before, guard_failures - guard_before, guards_absorbed - _ga_before, _asserted - _a_before, _setup_clears_here, _c_unconsumed_decl, _c_decl_unused, _c_pump_at_end, _c_wrong_window, _c_credit_open, _refused_dropped, _soc_setup, _soc_act, (",pumped_in_act=%d" % _c_pump_in_act) if _c_pump_in_act > 0 else "", _claim_field, (",setup_consumes=%d" % _setup_consumes) if _setup_consumes_used else ""]) + (" t_ms=%d" % Time.get_ticks_msec()))
 		if _late_prompt_n > 0:
 			# NAMES THE CELL AND SAYS WHAT IT READ (parent order 2026-12-16). This used to print OUTSIDE the cell
@@ -19026,9 +19036,26 @@ func _dbnc_report(sc: Dictionary, cell_name: String) -> void:
 				_dbnc_has = true
 			if _dbnc_has:
 				_dbnc_declared.append(str(_dbnc_k))
+	# A DECLARATION IS CONSULTED THROUGH ITS CHANNEL, NOT ONLY UNDER ITS OWN NAME (2027-01-02). The credit sites write
+	# different names for the same window: a dialog answer is credited "dlg_ans" on three routes and "answers" on four
+	# (duel_harness.gd:9076, :10879, :11334, :11802, :13043, :14290), and a list window "list_picks"/"list_ans"/
+	# "prompt_pick". A cell that declares dlg_ans and is credited answers was therefore reported as NEVER CONSULTED -
+	# measured on field_3078_native.json, where both cells printed the line while their own log read "CREDIT answers
+	# landed on dlg:msg=-1/type=1" and "LIVE_CHOICE dialog 1". That is the false positive this print must not produce,
+	# so the predicate asks whether ANY name in the key's family was credited. LIMIT, stated because it is real: a cell
+	# that declares two keys of one family and consumes only one no longer has the other reported; the alternative was
+	# a false line on every cell whose route names its answer differently.
 	var _dbnc_never: Array = []
 	for _dbnc_k2 in _dbnc_declared:
-		if int(_decl_credit_keys.get(_dbnc_k2, 0)) == 0:
+		var _dbnc_fam: String = str(DECL_KEY_FAMILY.get(str(_dbnc_k2), ""))
+		var _dbnc_cred: int = 0
+		if _dbnc_fam == "":
+			_dbnc_cred = int(_decl_credit_keys.get(_dbnc_k2, 0))
+		else:
+			for _dbnc_fk in DECL_KEY_FAMILY:
+				if str(DECL_KEY_FAMILY[_dbnc_fk]) == _dbnc_fam:
+					_dbnc_cred += int(_decl_credit_keys.get(str(_dbnc_fk), 0))
+		if _dbnc_cred == 0:
 			_dbnc_never.append(str(_dbnc_k2))
 	if _dbnc_never.is_empty():
 		return
